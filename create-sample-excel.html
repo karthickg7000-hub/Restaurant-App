@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Sample Excel Template</title>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+    <h1>Excel Template Generator</h1>
+    <button onclick="createSampleExcel()">Download Sample Excel Template</button>
+    
+    <script>
+        function createSampleExcel() {
+            // Sample data
+            const sampleData = [
+                ['Transaction ID', 'Date', 'Item Name', 'Price', 'Quantity', 'Size', 'Total'],
+                [1001, '2024-01-15', 'Chicken Biryani', 250, 2, '', 500],
+                [1001, '2024-01-15', 'Kebab', 200, 1, '', 200],
+                [1002, '2024-01-15', 'Tandoori', 350, 1, 'half', 350],
+                [1002, '2024-01-15', 'Kushka Biriyani', 150, 1, '', 150],
+                [1003, '2024-01-16', 'Mutton Biryani', 350, 1, '', 350],
+                [1003, '2024-01-16', 'Grilled', 600, 1, 'full', 600],
+                [1004, '2024-01-16', 'Egg Biryani', 180, 3, '', 540],
+                [1004, '2024-01-16', 'Kebab', 200, 2, '', 400],
+            ];
+            
+            // Create workbook
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(sampleData);
+            
+            // Add sheet to workbook
+            XLSX.utils.book_append_sheet(wb, ws, 'Sales Data');
+            
+            // Download
+            XLSX.writeFile(wb, 'sales_data_template.xlsx');
+        }
+    </script>
+</body>
+</html>
+

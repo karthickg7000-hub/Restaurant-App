@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Menu Management</title>
+    <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+    <!-- Password Protection Modal -->
+    <div id="password-modal" class="modal">
+        <div class="modal-content">
+            <h2>Admin Login</h2>
+            <input type="password" id="password-input" placeholder="Enter password" autofocus>
+            <button id="login-btn" class="btn btn-primary">Login</button>
+            <p id="error-message" class="error-message"></p>
+        </div>
+    </div>
+
+    <!-- Admin Panel (Hidden until authenticated) -->
+    <div id="admin-panel" class="admin-panel hidden">
+        <header>
+            <h1>Admin Panel - Menu Management</h1>
+            <a href="index.html" class="back-link">Back to Restaurant</a>
+        </header>
+
+        <main>
+            <!-- Menu Management Section -->
+            <section class="admin-section">
+                <div class="section-header">
+                    <h2>Manage Menu</h2>
+                    <div class="header-actions">
+                        <div class="branch-selector-wrapper">
+                            <label for="admin-branch-selector">Branch:</label>
+                            <select id="admin-branch-selector" class="branch-selector-admin">
+                                <option value="">All Branches</option>
+                            </select>
+                        </div>
+                        <div class="view-toggle-admin">
+                            <button id="admin-grid-view-btn" class="view-btn-admin active" title="Grid View">
+                                <span>⊞</span> Grid
+                            </button>
+                            <button id="admin-list-view-btn" class="view-btn-admin" title="List View">
+                                <span>☰</span> List
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="menu-actions">
+                    <button id="add-item-btn" class="btn btn-primary">Add New Item</button>
+                    <button id="refresh-branches-btn" class="btn btn-secondary" title="Reload branches from Google Sheets">🔄 Refresh Branches</button>
+                </div>
+                <div id="api-status" class="api-status" style="margin-top: 10px; padding: 10px; border-radius: 5px; display: none;"></div>
+                
+                <div id="menu-items-admin" class="menu-items-admin">
+                    <!-- Menu items will be displayed here -->
+                </div>
+            </section>
+
+            <!-- Sales Reports & Analytics Section -->
+            <section class="admin-section">
+                <h2>Sales Reports & Analytics</h2>
+                <div class="report-buttons">
+                    <button id="generate-report-btn" class="btn btn-primary btn-large">Monthly Sales Report</button>
+                    <button id="view-dashboard" class="btn btn-success btn-large">View Dashboard</button>
+                </div>
+            </section>
+
+            <!-- Add/Edit Item Modal -->
+            <div id="item-modal" class="modal hidden">
+                <div class="modal-content large-modal">
+                    <h2 id="modal-title">Add Menu Item</h2>
+                    <form id="item-form">
+                        <input type="hidden" id="item-id">
+                        <div class="form-group">
+                            <label for="item-branch">Branch:</label>
+                            <select id="item-branch" required>
+                                <option value="">Select Branch...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="item-name">Item Name:</label>
+                            <input type="text" id="item-name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="item-category">Category (Optional):</label>
+                            <input type="text" id="item-category" placeholder="e.g., Main Course, Appetizer">
+                        </div>
+                        <div class="form-group">
+                            <label for="item-availability">Availability:</label>
+                            <select id="item-availability">
+                                <option value="Available">Available</option>
+                                <option value="Unavailable">Unavailable</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="item-image-url">Item Image URL:</label>
+                            <input type="url" id="item-image-url" placeholder="https://example.com/image.jpg">
+                            <small style="color: #666; font-size: 0.9em;">Or upload an image file below</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="item-image">Or Upload Image File:</label>
+                            <input type="file" id="item-image" accept="image/*">
+                            <div id="image-preview" class="image-preview"></div>
+                        </div>
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="has-sizes"> Has Size Options (Quarter/Half/Full)
+                            </label>
+                        </div>
+                        <div id="price-single" class="form-group">
+                            <label for="item-price">Price (₹):</label>
+                            <input type="number" id="item-price" min="0" step="0.01">
+                        </div>
+                        <div id="price-sizes" class="form-group hidden">
+                            <label>Size Prices:</label>
+                            <div class="size-inputs">
+                                <div>
+                                    <label for="price-quarter">Quarter (₹):</label>
+                                    <input type="number" id="price-quarter" min="0" step="0.01">
+                                </div>
+                                <div>
+                                    <label for="price-half">Half (₹):</label>
+                                    <input type="number" id="price-half" min="0" step="0.01">
+                                </div>
+                                <div>
+                                    <label for="price-full">Full (₹):</label>
+                                    <input type="number" id="price-full" min="0" step="0.01">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-success">Save</button>
+                            <button type="button" id="cancel-btn" class="btn btn-secondary">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Sales Report Modal -->
+    <div id="sales-report-modal" class="modal hidden">
+        <div class="report-modal-content">
+            <div class="report-modal-header">
+                <h2>Monthly Sales Report</h2>
+                <button id="close-report-modal" class="btn-close">&times;</button>
+            </div>
+            <div class="report-modal-filters">
+                <label>From Date:</label>
+                <input type="date" id="report-from-date">
+                <label>To Date:</label>
+                <input type="date" id="report-to-date">
+                <button id="generate-report" class="btn btn-primary">Generate Report</button>
+                <button id="export-excel" class="btn btn-secondary">Export to Excel</button>
+            </div>
+            <div id="sales-report" class="sales-report-content">
+                <!-- Sales report will be displayed here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Sales Dashboard Modal -->
+    <div id="dashboard-modal" class="modal hidden">
+        <div class="dashboard-modal-content">
+            <div class="dashboard-header">
+                <h2>Sales Dashboard</h2>
+                <button id="close-dashboard" class="btn-close">&times;</button>
+            </div>
+            <div class="dashboard-filters">
+                <label>From Date:</label>
+                <input type="date" id="dashboard-from-date">
+                <label>To Date:</label>
+                <input type="date" id="dashboard-to-date">
+                <button id="apply-dashboard-filters" class="btn btn-primary">Apply Filters</button>
+            </div>
+            <div class="dashboard-container">
+                <!-- Summary Cards -->
+                <div class="dashboard-summary">
+                    <div class="summary-card">
+                        <div class="summary-icon">💰</div>
+                        <div class="summary-content">
+                            <h3 id="total-revenue">₹0</h3>
+                            <p>Total Revenue</p>
+                        </div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="summary-icon">📊</div>
+                        <div class="summary-content">
+                            <h3 id="total-transactions">0</h3>
+                            <p>Total Transactions</p>
+                        </div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="summary-icon">📈</div>
+                        <div class="summary-content">
+                            <h3 id="avg-order-value">₹0</h3>
+                            <p>Average Order Value</p>
+                        </div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="summary-icon">🔥</div>
+                        <div class="summary-content">
+                            <h3 id="top-item">-</h3>
+                            <p>Top Selling Item</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <h3>Sales Trend (Cumulative)</h3>
+                        <canvas id="cumulative-trend-chart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Item Sales Distribution</h3>
+                        <canvas id="item-pie-chart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Daily Sales</h3>
+                        <canvas id="daily-sales-chart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Revenue by Item</h3>
+                        <canvas id="revenue-bar-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="api-service.js"></script>
+    <script src="admin.js"></script>
+</body>
+</html>
+

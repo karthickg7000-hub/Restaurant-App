@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Google Apps Script API</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+        }
+        .input-group {
+            margin: 20px 0;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #5568d3;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Test Google Apps Script API</h1>
+        <p>Use this page to test your Google Apps Script deployment and verify it's working correctly.</p>
+        
+        <div class="input-group">
+            <label for="apps-script-url">Apps Script URL (must end with /exec):</label>
+            <input type="text" id="apps-script-url" placeholder="https://script.google.com/macros/s/YOUR_ID/exec" value="https://script.google.com/macros/s/AKfycbxOyVW3boDBkhPw60/exec">
+        </div>
+        
+        <div>
+            <button onclick="testConfig()">Test Config Endpoint</button>
+            <button onclick="testBranches()">Test Branches</button>
+            <button onclick="testMenu()">Test Menu</button>
+            <button onclick="testAll()">Test All</button>
+        </div>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        function getUrl() {
+            return document.getElementById('apps-script-url').value.trim();
+        }
+
+        function showResult(message, type = 'info') {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = `result ${type}`;
+            resultDiv.textContent = message;
+        }
+
+        async function testConfig() {
+            const url = getUrl();
+            if (!url) {
+                showResult('Please enter Apps Script URL', 'error');
+                return;
+            }
+
+            showResult('Testing Config endpoint...', 'info');
+            
+            try {
+                const response = await fetch(`${url}?action=config`);
+                const data = await response.json();
+                showResult(`✅ Config Test Successful!\n\n${JSON.stringify(data, null, 2)}`, 'success');
+            } catch (error) {
+                showResult(`❌ Config Test Failed!\n\nError: ${error.message}\n\nMake sure:\n1. Apps Script is deployed as Web App\n2. "Who has access" is set to "Anyone"\n3. URL ends with /exec`, 'error');
+            }
+        }
+
+        async function testBranches() {
+            const url = getUrl();
+            if (!url) {
+                showResult('Please enter Apps Script URL', 'error');
+                return;
+            }
+
+            showResult('Testing Branches endpoint...', 'info');
+            
+            try {
+                const response = await fetch(`${url}?action=branches`);
+                const data = await response.json();
+                showResult(`✅ Branches Test Successful!\n\nFound ${data.branches?.length || 0} branch(es):\n\n${JSON.stringify(data, null, 2)}`, 'success');
+            } catch (error) {
+                showResult(`❌ Branches Test Failed!\n\nError: ${error.message}\n\nMake sure:\n1. Apps Script is deployed correctly\n2. Branches tab exists in Google Sheets\n3. Branches tab has data`, 'error');
+            }
+        }
+
+        async function testMenu() {
+            const url = getUrl();
+            if (!url) {
+                showResult('Please enter Apps Script URL', 'error');
+                return;
+            }
+
+            showResult('Testing Menu endpoint...', 'info');
+            
+            try {
+                const response = await fetch(`${url}?action=menu&branchId=1`);
+                const data = await response.json();
+                showResult(`✅ Menu Test Successful!\n\nFound ${data.items?.length || 0} item(s):\n\n${JSON.stringify(data, null, 2)}`, 'success');
+            } catch (error) {
+                showResult(`❌ Menu Test Failed!\n\nError: ${error.message}\n\nMake sure:\n1. Menu tab exists in Google Sheets\n2. Menu tab has data for branchId=1`, 'error');
+            }
+        }
+
+        async function testAll() {
+            const url = getUrl();
+            if (!url) {
+                showResult('Please enter Apps Script URL', 'error');
+                return;
+            }
+
+            showResult('Testing all endpoints...', 'info');
+            let results = [];
+
+            // Test Config
+            try {
+                const response = await fetch(`${url}?action=config`);
+                const data = await response.json();
+                results.push(`✅ Config: OK\n${JSON.stringify(data, null, 2)}`);
+            } catch (error) {
+                results.push(`❌ Config: FAILED - ${error.message}`);
+            }
+
+            // Test Branches
+            try {
+                const response = await fetch(`${url}?action=branches`);
+                const data = await response.json();
+                results.push(`✅ Branches: OK (${data.branches?.length || 0} found)`);
+            } catch (error) {
+                results.push(`❌ Branches: FAILED - ${error.message}`);
+            }
+
+            // Test Menu
+            try {
+                const response = await fetch(`${url}?action=menu&branchId=1`);
+                const data = await response.json();
+                results.push(`✅ Menu: OK (${data.items?.length || 0} items found)`);
+            } catch (error) {
+                results.push(`❌ Menu: FAILED - ${error.message}`);
+            }
+
+            const allPassed = results.every(r => r.startsWith('✅'));
+            showResult(`Test Results:\n\n${results.join('\n\n')}\n\n${allPassed ? '🎉 All tests passed!' : '⚠️ Some tests failed. Check the errors above.'}`, allPassed ? 'success' : 'error');
+        }
+    </script>
+</body>
+</html>
+
